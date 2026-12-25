@@ -26,7 +26,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: bowlingx/super-release@129a5c55a57995d2f64caf37d6030c1f7008fbbb # super-release/v1.19.1
+      - uses: bowlingx/super-release@53ee6c0923d0d56314ce5c5aab32551838b91c3f # super-release/v1.20.0
         with:
           preview: true
           base: master
