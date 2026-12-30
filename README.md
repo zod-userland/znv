@@ -105,8 +105,9 @@ import { parseEnv, z, port } from "znv";
 
 export const { API_SERVER, HOST, PORT, EDITORS, POST_LIMIT, AUTH_SERVER } =
   parseEnv(process.env, {
-    // you can provide defaults with `.default()`. these will be validated
-    // against the schema.
+    // znv validates this default against the URL schema.
+    // with `.transform(...).default(...)`, supply the final output instead.
+    // use the `defaults` object below to pass an input through the transform.
     API_SERVER: z.string().url().default("https://api.llamafy.biz"),
 
     // specs can also be more detailed.
