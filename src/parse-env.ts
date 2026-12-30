@@ -1,4 +1,10 @@
-import { $ZodType, $ZodDefault, $ZodError } from "zod/v4/core";
+import {
+  $ZodType,
+  $ZodDefault,
+  $ZodError,
+  $ZodPipe,
+  $ZodTransform,
+} from "zod/v4/core";
 import { getSchemaWithPreprocessor } from "./preprocessors.js";
 import {
   ErrorWithContext,
@@ -103,6 +109,12 @@ export type ParseEnv = <T extends Schemas & RestrictSchemas<T>>(
   reporterOrTokenFormatters?: Reporter | TokenFormatters,
 ) => DeepReadonlyObject<ParsedSchema<T>>;
 
+// Zod 4 represents .transform() as a pipe ending in a transform. Its
+// .default() supplies the final output, so let Zod apply it without
+// sending that output back through the input schema.
+const isTransform = (schema: $ZodType) =>
+  schema instanceof $ZodPipe && schema._zod.def.out instanceof $ZodTransform;
+
 const handleDeprecation = (type: $ZodType) => {
   if ((type as z.ZodType).meta()?.deprecated) {
     throw new $ZodError([
@@ -150,7 +162,11 @@ export function parseEnvImpl<T extends Schemas & RestrictSchemas<T>>(
       );
 
       if (schemaOrSpec instanceof $ZodType) {
-        if (envValue == null && schemaOrSpec instanceof $ZodDefault) {
+        if (
+          envValue == null &&
+          schemaOrSpec instanceof $ZodDefault &&
+          !isTransform(schemaOrSpec._zod.def.innerType)
+        ) {
           defaultUsed = true;
           const spec = schemaOrSpec._zod;
           defaultValue = spec.def.defaultValue;

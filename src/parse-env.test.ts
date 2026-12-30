@@ -436,6 +436,40 @@ describe("parseCore", () => {
     expect(x.FUN_LEVEL).toBe("18");
   });
 
+  it("uses a transformed Zod default as the output in both spec forms", () => {
+    const schema = z
+      .number()
+      .transform((n) => `port-${n}`)
+      .default("port-default");
+    const specs = { PORT: schema, DETAILED: { schema } };
+
+    expect(parseEnv({}, specs)).toStrictEqual({
+      PORT: "port-default",
+      DETAILED: "port-default",
+    });
+    expect(parseEnv({ PORT: "123", DETAILED: "123" }, specs)).toStrictEqual({
+      PORT: "port-123",
+      DETAILED: "port-123",
+    });
+  });
+
+  it("does not transform a generated default a second time", () => {
+    let calls = 0;
+    const schema = z
+      .string()
+      .transform((s) => `prefix-${s}`)
+      .default(() => `prefix-${++calls}`);
+
+    expect(parseEnv({}, { NAME: schema }).NAME).toBe("prefix-1");
+    expect(calls).toBe(1);
+  });
+
+  it("still validates Zod defaults without a transform", () => {
+    expect(() => parseEnv({}, { PORT: port().default(70000) })).toThrow();
+    const schema = z.number().pipe(port()).default(70000);
+    expect(() => parseEnv({}, { PORT: schema })).toThrow();
+  });
+
   it("handles a spec with a .transform postprocessor and defaults", () => {
     const x = parseEnv(
       {},
